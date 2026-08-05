@@ -1,0 +1,149 @@
+{
+  "_readme": "Curated application recipes for Model Discovery Lab. Each recipe seeds a test case (by name) and runs it as an evalset run, so deterministic checks and the judge work out of the box. Constraints are deliberately lenient — brittle checks make models look worse than they are. NOTE on max_tokens: every model in the current Fireworks serverless catalog emits chain-of-thought in reasoning_content, and those tokens count against max_tokens. Budgets here are sized for reasoning headroom + the answer — a 512-token cap truncated answers mid-JSON (finish_reason=length) and left some models with no content at all. Conciseness is steered by system_instruction, not by a tight cap.",
+  "recipes": [
+    {
+      "id": "fast-customer-support-reply",
+      "name": "Fast Customer-Support Reply",
+      "icon": "🎧",
+      "archetype_id": "customer-support",
+      "description": "Draft a reply to an unhappy customer whose order is late. Tone, speed, and restraint are everything — the model must be empathetic without inventing policies.",
+      "example_prompt": "A customer writes: \"Hi, I ordered a birthday gift for my daughter 10 days ago (order #A-48213) and it still hasn't arrived. The tracking page hasn't updated in a week. Her party is Saturday. What are you going to do about this?\" Write the reply from the support team.",
+      "system_instruction": "You are a senior customer-support agent for an online store. Be warm, specific, and accountable. Apologize once, give a concrete next step, and offer to make it right. Never invent refund policies or shipping guarantees. Keep replies under 120 words.",
+      "recommended_params": { "temperature": 0.3, "max_tokens": 4096 },
+      "qualities_evaluated": ["Tone and empathy", "Conciseness (reply length is checked)", "No invented policies", "Latency — customers are waiting"],
+      "suggested_model_categories": ["chat", "instruction-following"],
+      "why_useful": "Support is the most common first LLM feature in production. This recipe shows whether a model can stay warm and bounded at the same time — and what each millisecond and cent costs at volume.",
+      "test_case": {
+        "name": "recipe:fast-customer-support-reply",
+        "category": "customer-support",
+        "min_response_chars": 100,
+        "max_response_chars": 900,
+        "required_phrases": ["A-48213"],
+        "rubric": "Reward: single sincere apology, concrete next step, references the actual order number, offers a remedy without promising specific refunds. Penalize: inventing policies, robotic tone, excessive length."
+      }
+    },
+    {
+      "id": "code-review-bug-diagnosis",
+      "name": "Code Review & Bug Diagnosis",
+      "icon": "💻",
+      "archetype_id": "coding-assistant",
+      "description": "Hand each model a Python function with a subtle off-by-one bug and ask for a diagnosis and fix. Separates models that pattern-match from models that actually trace execution.",
+      "example_prompt": "Review this function and find the bug:\n\ndef paginate(items, page_size):\n    \"\"\"Split items into pages of page_size.\"\"\"\n    pages = []\n    for i in range(0, len(items) - page_size, page_size):\n        pages.append(items[i:i + page_size])\n    return pages\n\nIt works for some inputs but silently drops items for others. Explain exactly what's wrong and provide the fixed code.",
+      "system_instruction": "You are a meticulous senior engineer doing code review. Identify the root cause precisely, show a failing example, and give a minimal correct fix. Be concise.",
+      "recommended_params": { "temperature": 0.2, "max_tokens": 8192 },
+      "qualities_evaluated": ["Finds the real root cause", "Explains with a concrete failing example", "Provides correct fixed code", "Reasoning quality"],
+      "suggested_model_categories": ["code", "reasoning"],
+      "why_useful": "Bug diagnosis is a high-value coding-assistant task where shallow answers look plausible but are wrong. The judge rubric checks whether the model actually understood the boundary condition.",
+      "test_case": {
+        "name": "recipe:code-review-bug-diagnosis",
+        "category": "coding-assistant",
+        "min_response_chars": 200,
+        "rubric": "The bug: range(0, len(items) - page_size, page_size) skips the final partial page (and everything when len <= page_size). A correct answer identifies the off-by-one/boundary issue explicitly, notes that e.g. 10 items with page_size 10 yields no pages, and fixes the range to cover len(items) (e.g. range(0, len(items), page_size)). Penalize answers that only restyle the code or miss the dropped-tail behavior."
+      }
+    },
+    {
+      "id": "long-document-summary",
+      "name": "Long-Document Summary",
+      "icon": "📄",
+      "archetype_id": "document-summarizer",
+      "description": "Condense a messy meeting transcript into five faithful bullets. Tests whether a model stays loyal to the source at a controlled length — no drift, no inventions.",
+      "example_prompt": "Summarize this meeting transcript in exactly 5 bullet points, each under 20 words:\n\n[Product sync, March 12] Ana: The mobile checkout A/B test finished — variant B lifted conversion 4.2% with 95% confidence, so we'll ship it next Tuesday. Ben: Android crash rate spiked to 1.8% after the 3.4 release; the top crash is in the image cache. I need two days to confirm the fix. Ana: OK, we hold Android 3.4.1 until Ben confirms. Priya: Support tickets about password resets doubled after we enforced the new SSO flow — mostly enterprise users whose IT blocks the redirect. Sam: I'll draft a help-center article and a fallback magic-link option by Friday. Ana: Marketing wants the spring campaign launch on April 3 regardless of the Android fix — website only, no app dependency. Ben: Fine, but I'm flagging that push notifications for the campaign will hit the crashing code path on Android 3.4. Priya: Then we gate notifications for 3.4 users. Sam: Legal also needs the updated privacy wording reviewed before April 1, it's a blocker for the campaign. Ana: Adding that to the launch checklist. Next sync Thursday.",
+      "system_instruction": "You are a precise summarizer. Capture only what the source says — decisions, owners, dates, numbers. Never add interpretation or advice. Respect the requested format exactly.",
+      "recommended_params": { "temperature": 0.2, "max_tokens": 6144 },
+      "qualities_evaluated": ["Faithfulness — no invented facts", "Format compliance (5 bullets, length bounds are checked)", "Captures decisions, owners, dates", "Conciseness"],
+      "suggested_model_categories": ["summarization", "chat"],
+      "why_useful": "Summarization failures are silent: a fluent summary that drops the blocker or invents a date is worse than no summary. This recipe makes drift visible side by side.",
+      "test_case": {
+        "name": "recipe:long-document-summary",
+        "category": "document-summarizer",
+        "min_response_chars": 150,
+        "max_response_chars": 700,
+        "required_phrases": ["Android"],
+        "rubric": "Must be exactly 5 bullets. Should cover: variant B ships (4.2% lift), Android crash hold + Ben's fix, SSO/password ticket issue + magic-link fallback, April 3 campaign scope (web only, notifications gated for 3.4), privacy review due April 1. Penalize invented details, missed blockers, or wrong bullet count."
+      }
+    },
+    {
+      "id": "strict-json-extraction",
+      "name": "Strict JSON Extraction",
+      "icon": "🧾",
+      "archetype_id": "structured-extraction",
+      "description": "Pull structured fields out of a messy invoice email into a strict schema. The output must parse and validate — prose wrapped around JSON is a pipeline failure.",
+      "example_prompt": "Extract structured data from this email and return ONLY valid JSON matching the schema — no markdown fences, no commentary:\n\n\"Hi team, please process: Invoice INV-2026-0188 dated Feb 27 from Northwind Traders for 40 units of industrial sealant (SKU SL-990) at $12.50/unit, plus $38.00 freight. Payment terms net 45. Their new billing contact is Dana Whitfield, dana.whitfield@northwind.example. Thanks!\"",
+      "system_instruction": "You are a data-extraction service. Output exactly one JSON object conforming to the schema. Numbers as numbers, dates as ISO 8601 strings. If a field is absent, use null — never guess.",
+      "recommended_params": { "temperature": 0.0, "max_tokens": 4096 },
+      "qualities_evaluated": ["JSON validity (checked deterministically)", "Schema compliance (checked deterministically)", "Precision — exact values, computed totals", "No wrapper prose"],
+      "suggested_model_categories": ["structured-output", "instruction-following"],
+      "why_useful": "Extraction is where LLMs meet real systems: one stray sentence breaks the pipeline. Deterministic schema validation makes reliability measurable instead of vibes-based.",
+      "test_case": {
+        "name": "recipe:strict-json-extraction",
+        "category": "structured-extraction",
+        "json_schema": {
+          "type": "object",
+          "required": ["invoice_number", "vendor", "total_usd"],
+          "properties": {
+            "invoice_number": { "type": "string" },
+            "invoice_date": { "type": ["string", "null"] },
+            "vendor": { "type": "string" },
+            "line_items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["sku", "quantity", "unit_price_usd"],
+                "properties": {
+                  "sku": { "type": "string" },
+                  "quantity": { "type": "number" },
+                  "unit_price_usd": { "type": "number" }
+                }
+              }
+            },
+            "total_usd": { "type": "number" },
+            "payment_terms": { "type": ["string", "null"] },
+            "billing_contact": { "type": ["string", "null"] }
+          }
+        },
+        "required_phrases": ["INV-2026-0188"],
+        "rubric": "total_usd should be 538.00 (40 × 12.50 + 38.00 freight). invoice_number INV-2026-0188, vendor Northwind Traders, billing contact Dana Whitfield (email acceptable). Output must be bare JSON with no fences or prose."
+      }
+    },
+    {
+      "id": "product-description-generation",
+      "name": "Product-Description Generation",
+      "icon": "✍️",
+      "archetype_id": "creative-writing",
+      "description": "Write a launch blurb for a delightfully boring product — a stainless-steel water bottle — without clichés. Shows each model's voice when the brief bans lazy adjectives.",
+      "example_prompt": "Write a 60–90 word product description for the \"Trailhead 750\", a stainless-steel insulated water bottle: keeps drinks cold 24h / hot 12h, one-hand flip cap, fits car cup holders, dishwasher safe, $34. Target audience: commuters and weekend hikers. Do not use the words \"revolutionary\", \"game-changer\", \"premium\", or \"elevate\". End with a one-line call to action.",
+      "system_instruction": "You are a copywriter with a sharp, concrete style. Favor specific images over adjectives. Follow banned-word lists exactly — the client checks.",
+      "recommended_params": { "temperature": 0.9, "max_tokens": 4096 },
+      "qualities_evaluated": ["Voice and specificity", "Banned-word compliance (checked deterministically)", "Length discipline (checked)", "Variation between models at high temperature"],
+      "suggested_model_categories": ["chat"],
+      "why_useful": "Creative generation is where models differ most visibly. Same brief, same temperature — wildly different voices. Great for showing what temperature actually changes.",
+      "test_case": {
+        "name": "recipe:product-description-generation",
+        "category": "creative-writing",
+        "min_response_chars": 200,
+        "max_response_chars": 750,
+        "forbidden_phrases": ["revolutionary", "game-changer", "premium", "elevate"],
+        "rubric": "Reward: concrete sensory detail, includes at least 3 of the 6 product facts, obeys the banned-word list, ends with a CTA. Penalize: generic adjective soup, missing facts, clichés."
+      }
+    },
+    {
+      "id": "operational-decision-reasoning",
+      "name": "Operational-Decision Reasoning",
+      "icon": "🔬",
+      "archetype_id": "research-assistant",
+      "description": "Reason through a real operational tradeoff — migrate a batch pipeline now or later — with costs, risks, and a recommendation. This is where reasoning models earn their tokens.",
+      "example_prompt": "We run nightly batch ETL on a self-hosted Postgres + cron setup: 40 jobs, ~2 hours total, 3% failure rate mostly from memory spikes. Two engineers spend ~5 hours/week babysitting it. A managed orchestrator would cost $1,900/month and cut failures to near zero, but migration takes ~3 engineer-weeks and touches every job. Team size: 6 engineers, fully loaded cost ~$85/hour. We're also hiring 2 more engineers next quarter. Should we migrate now, migrate later, or stay? Walk through the tradeoffs and give a clear recommendation with the top risk of your chosen path.",
+      "system_instruction": "You are a pragmatic staff engineer advising leadership. Quantify where possible with the numbers given, state assumptions explicitly, and commit to a recommendation — no fence-sitting. Structure: options, tradeoffs, recommendation, top risk.",
+      "recommended_params": { "temperature": 0.4, "max_tokens": 8192 },
+      "qualities_evaluated": ["Quantified reasoning with the given numbers", "Explicit assumptions", "A committed recommendation", "Structured, decision-ready output"],
+      "suggested_model_categories": ["reasoning"],
+      "why_useful": "Multi-constraint decisions expose the gap between models that summarize and models that reason. It also showcases reasoning models' visible chain-of-thought — and their cost profile.",
+      "test_case": {
+        "name": "recipe:operational-decision-reasoning",
+        "category": "research-assistant",
+        "min_response_chars": 600,
+        "rubric": "Should compute the babysitting cost (~5h/wk × $85 × ~52 ≈ $22k/yr) and compare against $1,900/mo ≈ $22.8k/yr, note the 3 engineer-week migration cost (~$10k), factor in hiring and risk. Must commit to one option and name its top risk. Penalize fence-sitting, ignored numbers, or missing recommendation."
+      }
+    }
+  ]
+}

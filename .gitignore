@@ -1,0 +1,17 @@
+.env
+.venv/
+
+# local agent config — has contained plaintext API keys in permission rules
+.claude/
+
+__pycache__/
+*.pyc
+
+# local database + streamlit state
+*.db
+*.db-journal
+.streamlit/
+
+# frontend
+node_modules/
+web/dist/

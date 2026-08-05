@@ -1,0 +1,6 @@
+/* Design system entry point. Order matters: tokens → base → glass → components. */
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/glass.css';
+@import './styles/components.css';
+@import './styles/pages.css';

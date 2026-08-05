@@ -1,0 +1,82 @@
+/* Design tokens — liquid-glass system, dark default + light theme.
+   Legacy names (--bg, --panel, --border, ...) are kept as aliases so
+   pre-redesign components keep working. */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* base palette */
+  --bg: #0a0c11;
+  --text: #eef1f7;
+  --muted: #a2abc0;
+  --accent: #ff6a3d;
+  --accent-strong: #ff8159;
+  --accent-2: #5ea0ff;
+  --ok: #46c662;
+  --err: #ff6b63;
+  --warn: #e0a93e;
+
+  /* glass surfaces */
+  --glass-bg: rgba(19, 23, 33, 0.66);
+  --glass-bg-strong: rgba(24, 29, 41, 0.82);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.045);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glass-blur: 22px;
+  --depth-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+  --depth-shadow-soft: 0 4px 18px rgba(0, 0, 0, 0.28);
+
+  /* ambient background */
+  --ambient-1: rgba(255, 106, 61, 0.13);
+  --ambient-2: rgba(94, 160, 255, 0.12);
+  --ambient-3: rgba(150, 96, 255, 0.08);
+
+  /* legacy aliases */
+  --panel: var(--glass-bg);
+  --panel-2: var(--glass-bg-subtle);
+  --border: var(--glass-border);
+
+  /* geometry + motion */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --speed: 0.28s;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #eef0f5;
+  --text: #1b2030;
+  --muted: #59637a;
+  --accent: #e04e1f;
+  --accent-strong: #c94015;
+  --accent-2: #2b6fe0;
+  --ok: #1d9e3f;
+  --err: #d63a32;
+  --warn: #a97a12;
+
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg-strong: rgba(255, 255, 255, 0.82);
+  --glass-bg-subtle: rgba(255, 255, 255, 0.5);
+  --glass-border: rgba(20, 30, 55, 0.1);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --glass-blur: 22px;
+  --depth-shadow: 0 12px 34px rgba(30, 41, 72, 0.14);
+  --depth-shadow-soft: 0 4px 16px rgba(30, 41, 72, 0.09);
+
+  --ambient-1: rgba(255, 138, 92, 0.28);
+  --ambient-2: rgba(94, 160, 255, 0.26);
+  --ambient-3: rgba(150, 96, 255, 0.16);
+
+  --panel: var(--glass-bg);
+  --panel-2: var(--glass-bg-subtle);
+  --border: var(--glass-border);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --speed: 0.28s;
+}
